@@ -265,4 +265,6 @@ tests/               测试
 
 Dependabot 每天检查依赖与 GitHub Actions。patch/minor 更新仅在 bot 提交签名、升级类型和该 PR 最新提交的 CI 检查全部满足条件时自动合并；major 更新或缺少可验证类型信息的更新需要人工审查。
 
+**本仓的 Dependabot PR 由 validated-merge 在 validation 绿后自动合**（`.github/workflows/dependabot-auto-merge.yml` + `.github/scripts/dependabot_merge.py`）。说清楚这条路径是什么：自动合并只在验证通过之后发生，不是无门槛自动合并。VeneraCat 家族（Core / Sources / Nekophage / Nekularity / nsgo-pilot）一律人工合并。
+
 自动合并后删除源分支，并显式触发主分支 CI 与打包验证，避免 GitHub 的自动合并 token 不触发 push 工作流而漏掉检查。正式版仍按上面的发版流程发布。
