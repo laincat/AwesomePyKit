@@ -54,7 +54,7 @@ CI 覆盖 3.9 ~ 3.14，每个版本都实际跑测试。
 https://github.com/laincat/AwesomePyKit/releases/latest/download/Awespykit.exe
 ```
 
-> 这个地址始终指向最新正式版。Releases 只保留当前正式版，开发构建可在 Actions 附件中下载。
+> 此地址指向 GitHub 标记为最新的正式版。新版本刚发布时，构建与校验仍在运行，附件可能尚未就绪。请先在 [Releases](https://github.com/laincat/AwesomePyKit/releases) 确认附件已上传；开发构建在 Actions 附件中。
 
 ### 方式二：pip 安装
 
@@ -63,27 +63,24 @@ https://github.com/laincat/AwesomePyKit/releases/latest/download/Awespykit.exe
 > PyPI 上的 `Awespykit` 是原作者发布的，属于原作者的发布渠道，不包含本仓库后续维护的修复。
 > 本仓库的版本要从下面两个地址装。
 
-**装最新版**（地址固定，不需要改）：
+**装开发版**（跟踪 `main`，需要 Git）：
 
 ```cmd
 pip install git+https://github.com/laincat/AwesomePyKit.git@main
 ```
 
-需要已安装 git。这是唯一一个「地址永远不变、内容永远是最新」的安装方式 ——
-因为它直接从仓库源码构建，而不是从附件下载。
+这会从当前 `main` 源码构建，可能包含还未正式发布的改动。
 
-**装指定版本**（不需要 git）：
+**装正式版**（不需要 Git）：
+
+1. 打开 [当前正式版](https://github.com/laincat/AwesomePyKit/releases/latest)，下载 Assets 中的 `awespykit-<版本>-py3-none-any.whl`。如果附件还没齐，请等待发布验证完成。
+2. 在下载目录运行下方命令，将文件名中的 `<版本>` 换成下载的实际版本。
 
 ```cmd
-pip install https://github.com/laincat/AwesomePyKit/releases/download/2.3.3/awespykit-2.3.3-py3-none-any.whl
+py -m pip install "awespykit-<版本>-py3-none-any.whl"
 ```
 
-这个地址里带版本号，升级到新版本时需要把 `2.3.3` 换成新版本号 —— 到
-[Releases 页面](https://github.com/laincat/AwesomePyKit/releases) 找到对应版本，
-右键复制 `awespykit-*.whl` 的链接即可。
-
-> 为什么没有「永久指向最新 wheel」的地址：pip 要求 wheel 文件名里必须包含版本号，
-> 所以附件名无法固定。这一点是 pip 的限制，不是本仓库的选择。
+发布流程会清理已被新版取代的旧 Release 和标签。需要可重复安装或回退时，请保留下载的 wheel 与 `python-dist.sha256`；不要依赖旧版直链长期可用。
 
 两种方式都会由 pip 自动安装好依赖（PyQt5、chardet、psutil、pywin32 等），fastpip 源码随本仓库分发包一起安装。
 
@@ -256,8 +253,8 @@ tests/               测试
 不需要本地打包，产物由 GitHub Actions 自动构建。
 
 - 推送到 `main` 或手动触发 `workflow_dispatch`：构建 wheel、sdist 与 Windows exe，完成启动检查后把产物保留在 Actions 附件中（14 天），不创建开发版 Release。
-- 正式发版：创建带版本号的 GitHub Release，例如 `2.3.3`。工作流按标签版本构建、检查 wheel 和 exe 版本一致、生成 SHA256 并上传附件。
-- 只有最新正式版的五个附件全部上传成功后，才自动删除旧版 Release 和对应 tag；构建失败或附件缺失时保留旧版。Releases 页面只保留最新正式版。
+- 正式发版：创建带版本号的 GitHub Release，例如 `2.3.3`。发布事件触发工作流，按标签的提交构建并验证；检查 wheel 和 exe 版本一致后生成 SHA-256 并上传附件。页面可以先显示新版本，附件不表示同时就绪。
+- 只有发布验证确认当前仍为最新正式版且五个预期附件均已上传，才清理此前已发布的旧 Release 及其标签。构建或附件校验失败时不会清理，旧版仍可从完整的 Releases 列表选择。
 
 安装本仓库版本请下载 Release 的 wheel，或从本仓库源码安装；`pip install Awespykit -U` 指向原作者的 PyPI 发布渠道。
 
