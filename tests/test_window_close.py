@@ -57,14 +57,15 @@ PROBE = textwrap.dedent(
 )
 
 
-def test_closing_every_window_does_not_crash():
-    env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+def test_closing_every_window_does_not_crash(tmp_path):
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', LOCALAPPDATA=str(tmp_path))
     # 不要用仓库根目录，避免把 src 之外的同名包引进来
     env.pop('PYTHONPATH', None)
     result = subprocess.run(
         [sys.executable, '-c', PROBE, str(SRC_ROOT)],
         capture_output=True,
         text=True,
+        errors='backslashreplace',
         env=env,
         timeout=300,
     )
@@ -75,6 +76,61 @@ def test_closing_every_window_does_not_crash():
         f'stdout: {result.stdout}\nstderr: {result.stderr}'
     )
     assert 'no-crash' in result.stdout
+
+
+def test_packager_close_notifies_without_stopping_active_task(tmp_path):
+    code = textwrap.dedent('''
+        import sys
+        from threading import Event
+        from unittest.mock import patch
+        sys.path.insert(0, sys.argv[1])
+        import awespykit.runpykit as rpk
+        from awespykit.logic.pyinstaller_tool import MessageBox, QThreadModel
+        from PyQt5.QtWidgets import QDialog, QLabel, QPushButton
+
+        app = rpk._App
+        main = rpk.MainEntrance()
+        window = main._MainEntrance__pyitool_win
+        started, release = Event(), Event()
+
+        def task():
+            started.set()
+            release.wait(15)
+
+        worker = QThreadModel(task)
+        window.thread_repo.put(worker)
+        worker.start()
+        try:
+            assert started.wait(3)
+            window.show()
+            app.processEvents()
+            prompts = []
+
+            def record_modal(box):
+                prompts.append(box.text())
+                return 0
+
+            with patch.object(MessageBox, 'exec_', record_modal):
+                with patch.object(window.config, 'save_config', return_value=False):
+                    assert window.close()
+                    app.processEvents()
+            assert not window.isVisible()
+            assert worker.isRunning() and not worker.cancel_event.is_set()
+            notice, = [w for w in app.topLevelWidgets()
+                       if isinstance(w, QDialog) and w.isVisible()]
+            assert not notice.isModal()
+            assert '后台运行' in notice.findChild(QLabel).text()
+            assert len(prompts) == 1 and '配置保存失败' in prompts[0]
+            notice.findChild(QPushButton).click()
+            assert not notice.isVisible() and worker.isRunning()
+        finally:
+            release.set()
+            assert worker.wait(3000)
+    ''')
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', LOCALAPPDATA=str(tmp_path))
+    env.pop('PYTHONPATH', None)
+    subprocess.run([sys.executable, '-c', code, str(SRC_ROOT)], env=env,
+                   check=True, timeout=45)
 
 
 def test_thread_repo_is_empty_ignores_finished_threads():

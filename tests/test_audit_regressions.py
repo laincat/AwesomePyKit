@@ -196,17 +196,18 @@ class ProcessTests(unittest.TestCase):
             timer.join()
 
     def test_fast_parent_exit_does_not_escape_process_tree(self):
-        script = "import subprocess,sys; subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); print('spawned',flush=True)"
+        # Only the standard library is needed. Keep site initialization outside the timeout budget.
+        script = "import subprocess,sys; subprocess.Popen([sys.executable,'-S','-c','import time; time.sleep(60)']); print('spawned',flush=True)"
         started = time.monotonic()
-        data, code = process.run_process([sys.executable, '-c', script], timeout=0.5)
+        data, code = process.run_process([sys.executable, '-S', '-c', script], timeout=0.5)
         self.assertEqual(code, 1)
         self.assertIn(b'spawned', data)
         self.assertLess(time.monotonic() - started, 20)
 
     def test_timeout_kills_descendant_holding_pipe(self):
-        script = "import subprocess,sys,time; subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); print('spawned',flush=True); time.sleep(60)"
+        script = "import subprocess,sys,time; subprocess.Popen([sys.executable,'-S','-c','import time; time.sleep(60)']); print('spawned',flush=True); time.sleep(60)"
         started = time.monotonic()
-        data, code = process.run_process([sys.executable, '-c', script], timeout=0.5)
+        data, code = process.run_process([sys.executable, '-S', '-c', script], timeout=0.5)
         self.assertEqual(code, 1)
         self.assertIn(b'spawned', data)
         self.assertLess(time.monotonic() - started, 20)

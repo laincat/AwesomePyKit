@@ -83,12 +83,18 @@ class PyinstallerToolWindow(Ui_pyinstaller_tool, QMainWindow):
 
     def closeEvent(self, event: QCloseEvent):
         if not self.thread_repo.is_empty():
-            MessageBox(
-                "提醒",
-                "任务正在运行中，关闭此窗口后任务将在后台运行。\n请勿对相关目录进行任\
-何操作，否则可能会造成打包失败！",
-                QMessageBox.Warning,
-            ).exec_()
+            # 提醒独立于即将隐藏的窗口，避免在 closeEvent 中嵌套事件循环。
+            self.__background_warning = notice = QDialog()
+            notice.setWindowTitle("提醒")
+            layout = QVBoxLayout(notice)
+            layout.addWidget(QLabel(
+                "任务正在运行中，关闭此窗口后任务将在后台运行。\n"
+                "请勿对相关目录进行任何操作，否则可能会造成打包失败！"
+            ))
+            button = QPushButton("确定")
+            button.clicked.connect(notice.accept)
+            layout.addWidget(button, alignment=Qt.AlignRight)
+            notice.show()
         self.__save_window_size()
         self.config_widgets_to_cfg()
         save_config_or_warn(self.config, self)
